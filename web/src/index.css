@@ -1,0 +1,33 @@
+:root {
+  --bg: #04050a;
+  --fg: #e7eef6;
+  --muted: #7d8aa0;
+  --accent: #5ee0d0;
+  --accent-soft: rgba(94, 224, 208, 0.35);
+
+  color-scheme: dark;
+  font-family: system-ui, "Segoe UI", Roboto, Inter, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  overflow: hidden;
+}

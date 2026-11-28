@@ -23,6 +23,7 @@ out/
 output/
 reports/
 report*.json
+work/
 
 # Editor / OS
 .vscode/
