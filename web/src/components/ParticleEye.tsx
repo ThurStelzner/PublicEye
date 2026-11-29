@@ -6,6 +6,8 @@ export type ParticleEyeProps = {
   /** Cor de destaque (hex) misturada a alguns pontos. */
   accent?: string;
   className?: string;
+  /** Quando true: explode e as partículas viram uma esfera flutuante. */
+  sphere?: boolean;
   /** Disparado uma vez, quando as partículas terminam de se agrupar. */
   onAssembled?: () => void;
 };
@@ -19,6 +21,10 @@ type Point = {
 };
 
 type Particle = Point & {
+  /** Direção unitária na esfera (modo esfera). */
+  ux: number;
+  uy: number;
+  uz: number;
   x: number;
   y: number;
   vx: number;
@@ -61,11 +67,14 @@ export default function ParticleEye({
   src,
   accent = "#5ee0d0",
   className,
+  sphere = false,
   onAssembled,
 }: ParticleEyeProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const assembledRef = useRef(onAssembled);
   assembledRef.current = onAssembled;
+  const sphereRef = useRef(sphere);
+  sphereRef.current = sphere;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -94,6 +103,8 @@ export default function ParticleEye({
     let disposed = false;
     let raf = 0;
     let lastNow = 0;
+    let sphereStarted = false;
+    let sphereTime = 0;
 
     const pointer = { x: -1e9, y: -1e9, active: false };
 
@@ -122,8 +133,15 @@ export default function ParticleEye({
         const angle = Math.random() * Math.PI * 2;
         const radius =
           icon * 0.7 + Math.random() * Math.max(width, height) * 0.45;
+        // Direção uniforme na esfera (modo esfera).
+        const z = Math.random() * 2 - 1;
+        const theta = Math.random() * Math.PI * 2;
+        const rr = Math.sqrt(1 - z * z);
         return {
           ...p,
+          ux: rr * Math.cos(theta),
+          uy: rr * Math.sin(theta),
+          uz: z,
           x: reduceMotion ? cx + p.nx * icon : cx + Math.cos(angle) * radius,
           y: reduceMotion ? cy + p.ny * icon : cy + Math.sin(angle) * radius,
           vx: 0,
@@ -161,53 +179,108 @@ export default function ParticleEye({
       ctx.fillStyle = "rgba(4, 5, 10, 0.32)";
       ctx.fillRect(0, 0, width, height);
 
-      const breathe = 1 + Math.sin(time * 0.8) * 0.012;
-      const icon = Math.min(width, height) * 0.52 * breathe;
+      const isSphere = sphereRef.current;
       const cx = width / 2;
-      const cy = height * 0.44;
-      const stiffness = 0.016;
+
+      // Explosão no momento da transição para a esfera.
+      if (isSphere && !sphereStarted) {
+        sphereStarted = true;
+        sphereTime = time;
+        const ox = cx;
+        const oy = height * 0.44;
+        for (const p of particles) {
+          const dx = p.x - ox;
+          const dy = p.y - oy;
+          const d = Math.hypot(dx, dy) || 1;
+          const speed = 9 + Math.random() * 15;
+          p.vx += (dx / d) * speed + (Math.random() - 0.5) * 8;
+          p.vy += (dy / d) * speed + (Math.random() - 0.5) * 8;
+        }
+      }
+
+      const breathe = isSphere ? 1 : 1 + Math.sin(time * 0.8) * 0.012;
+      const icon = Math.min(width, height) * 0.52 * breathe;
+      const cy = isSphere ? height / 2 : height * 0.44;
+      const sphereR = Math.hypot(width, height) * 0.52;
+
+      // Rotação da esfera (eixo Y) + inclinação (eixo X).
+      const rotY = reduceMotion ? 0 : time * 0.16;
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
+      const tilt = 0.4;
+      const cosT = Math.cos(tilt);
+      const sinT = Math.sin(tilt);
+
+      const sinceSphere = isSphere ? time - sphereTime : 0;
+      const sphereStiff = Math.min(0.014, 0.0025 + Math.max(0, sinceSphere) * 0.02);
 
       ctx.globalCompositeOperation = "lighter";
 
       for (const p of particles) {
-        const tx = cx + p.nx * icon;
-        const ty = cy + p.ny * icon;
-        const wobX = Math.sin(time * p.freq + p.phase) * p.amp;
-        const wobY = Math.cos(time * p.freq * 0.85 + p.phase) * p.amp;
-        const targetX = tx + wobX;
-        const targetY = ty + wobY;
+        let targetX: number;
+        let targetY: number;
+        let depth = 1;
+
+        if (isSphere) {
+          const sx = p.ux * cosY - p.uz * sinY;
+          const sz = p.ux * sinY + p.uz * cosY;
+          const sy = p.uy;
+          const fx = sx + Math.sin(time * p.freq + p.phase) * 0.012;
+          const fy = sy + Math.cos(time * p.freq * 0.9 + p.phase) * 0.012;
+          const ry = fy * cosT - sz * sinT;
+          const rz = fy * sinT + sz * cosT;
+          depth = (rz + 1) / 2; // 0 atrás, 1 na frente
+          targetX = cx + fx * sphereR;
+          targetY = cy + ry * sphereR;
+        } else {
+          const tx = cx + p.nx * icon;
+          const ty = cy + p.ny * icon;
+          const wobX = Math.sin(time * p.freq + p.phase) * p.amp;
+          const wobY = Math.cos(time * p.freq * 0.85 + p.phase) * p.amp;
+          targetX = tx + wobX;
+          targetY = ty + wobY;
+        }
 
         const active = time > p.delay;
-        const k = active ? stiffness : stiffness * 0.25;
+        const k = isSphere ? sphereStiff : active ? 0.016 : 0.004;
 
         let pushX = 0;
         let pushY = 0;
-        if (pointer.active) {
+        if (pointer.active && !isSphere) {
           const dx = p.x - pointer.x;
           const dy = p.y - pointer.y;
-          const radius = 130;
+          const radius = 80;
           const d2 = dx * dx + dy * dy;
           if (d2 < radius * radius && d2 > 0.01) {
             const d = Math.sqrt(d2);
-            const force = (1 - d / radius) * 5;
+            const force = (1 - d / radius) * 1.2;
             pushX = (dx / d) * force;
             pushY = (dy / d) * force;
           }
         }
 
-        p.vx += (targetX - p.x) * k * step + pushX * step;
-        p.vy += (targetY - p.y) * k * step + pushY * step;
-        const damping = Math.pow(0.9, step);
-        p.vx *= damping;
-        p.vy *= damping;
-        p.x += p.vx * step;
-        p.y += p.vy * step;
+        if (reduceMotion) {
+          p.x = targetX;
+          p.y = targetY;
+        } else {
+          p.vx += (targetX - p.x) * k * step + pushX * step;
+          p.vy += (targetY - p.y) * k * step + pushY * step;
+          const damping = Math.pow(0.9, step);
+          p.vx *= damping;
+          p.vy *= damping;
+          p.x += p.vx * step;
+          p.y += p.vy * step;
+        }
+
+        // Na esfera, pontos da frente ficam maiores/mais claros (profundidade).
+        const depthSize = isSphere ? 0.45 + depth * 1.0 : 1;
+        const depthAlpha = isSphere ? 0.2 + depth * 0.8 : 1;
 
         const r = Math.round(mix(wr, ar, p.tint));
         const g = Math.round(mix(wg, ag, p.tint));
         const b = Math.round(mix(wb, ab, p.tint));
-        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${p.alpha})`;
-        const s = p.size;
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${p.alpha * depthAlpha})`;
+        const s = p.size * depthSize;
         ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
       }
 
