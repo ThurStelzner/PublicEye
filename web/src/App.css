@@ -37,7 +37,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 1.75rem;
-  padding: 0 1.5rem 7vh;
+  padding: 0 1.5rem 9vh;
   text-align: center;
   pointer-events: none;
 }
@@ -46,6 +46,10 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+}
+
+/* Fade só do texto; o cursor fica fora para aparecer de repente. */
+.intro__typed {
   opacity: 0;
   transform: translateY(10px);
   transition:
@@ -53,70 +57,52 @@
     transform 1s ease 0.1s;
 }
 
-.intro__brand.is-visible {
+.intro__typed.is-visible {
   opacity: 1;
   transform: translateY(0);
 }
 
 .intro__wordmark {
   margin: 0;
+  min-height: 1em;
+  font-family: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular,
+    Menlo, Consolas, monospace;
   font-size: clamp(2.1rem, 6.5vw, 3.6rem);
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   line-height: 1;
   color: #eef7ff;
   text-shadow: 0 0 34px rgba(94, 224, 208, 0.28);
 }
 
-.intro__wordmark span {
+.intro__ink--accent {
   color: var(--accent);
 }
 
-.intro__tagline {
-  margin: 0;
-  font-size: clamp(0.8rem, 2.2vw, 1rem);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
+/* Cursor de bloco do terminal: branco, sem fade — aparece de repente. */
+.intro__caret {
+  display: inline-block;
+  width: 0.55ch;
+  height: 1.05em;
+  margin-left: 0.08em;
+  background: #ffffff;
+  vertical-align: text-bottom;
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.7);
 }
 
-.intro__cta {
-  pointer-events: auto;
-  opacity: 0;
-  transform: translateY(10px);
-  transition:
-    opacity 0.8s ease 0.55s,
-    transform 0.8s ease 0.55s,
-    border-color 0.25s ease,
-    box-shadow 0.25s ease,
-    background 0.25s ease;
-  padding: 0.8rem 1.9rem;
-  font: inherit;
-  font-size: 0.95rem;
-  letter-spacing: 0.08em;
-  color: var(--fg);
-  background: rgba(94, 224, 208, 0.06);
-  border: 1px solid rgba(94, 224, 208, 0.45);
-  border-radius: 999px;
-  cursor: pointer;
-  backdrop-filter: blur(4px);
-  box-shadow: 0 0 0 rgba(94, 224, 208, 0);
+.intro__caret.is-blinking {
+  animation: intro-caret-blink 1.05s steps(1) infinite;
 }
 
-.intro__cta.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.intro__cta:hover {
-  background: rgba(94, 224, 208, 0.14);
-  border-color: var(--accent);
-  box-shadow: 0 0 24px rgba(94, 224, 208, 0.28);
-}
-
-.intro__cta:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
+@keyframes intro-caret-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
 }
 
 .intro--entered .intro__overlay {
@@ -125,8 +111,225 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .intro__brand,
-  .intro__cta {
+  .intro__typed {
     transition-duration: 0.01ms;
+  }
+
+  .intro__caret {
+    animation: none;
+  }
+}
+
+/* ---- Estado de menu (esfera + terminal) ---- */
+
+.intro--menu {
+  cursor: default;
+}
+
+.intro__overlay--hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.terminal {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4vh 1.5rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease 0.35s;
+}
+
+.terminal--visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.terminal__window {
+  width: min(720px, 100%);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #cfe6e2;
+  font-family: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular,
+    Menlo, Consolas, monospace;
+  background: rgba(2, 6, 8, 0.74);
+  border: 1px solid rgba(94, 224, 208, 0.32);
+  border-radius: 12px;
+  backdrop-filter: blur(6px);
+  box-shadow:
+    0 0 60px rgba(94, 224, 208, 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+}
+
+.terminal__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.9rem;
+  background: rgba(94, 224, 208, 0.06);
+  border-bottom: 1px solid rgba(94, 224, 208, 0.18);
+}
+
+.terminal__lights {
+  display: flex;
+  gap: 6px;
+}
+
+.terminal__lights i {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #2c3a3a;
+}
+
+.terminal__lights i:nth-child(1) {
+  background: #ff5f56;
+}
+.terminal__lights i:nth-child(2) {
+  background: #ffbd2e;
+}
+.terminal__lights i:nth-child(3) {
+  background: #27c93f;
+}
+
+.terminal__title {
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+  color: #7d8aa0;
+}
+
+.terminal__body {
+  padding: 1.1rem 1.2rem 1.3rem;
+  overflow-y: auto;
+  font-size: clamp(0.8rem, 1.6vw, 0.95rem);
+  line-height: 1.55;
+}
+
+.terminal__line {
+  margin: 0 0 0.35rem;
+  white-space: pre-wrap;
+}
+
+.terminal__line--dim {
+  color: #5d6b7d;
+}
+
+.terminal__user {
+  color: #5ee0d0;
+}
+
+.terminal__sep {
+  margin-right: 0.35rem;
+  color: #7d8aa0;
+}
+
+.terminal__list {
+  list-style: none;
+  margin: 0.6rem 0 0.9rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.terminal__item {
+  opacity: 0;
+  transform: translateX(-6px);
+}
+
+.terminal--visible .terminal__item {
+  animation: terminal-in 0.45s ease forwards;
+}
+
+@keyframes terminal-in {
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.terminal__cmd {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+
+.terminal__cmd:hover {
+  background: rgba(94, 224, 208, 0.12);
+}
+
+.terminal__prompt {
+  color: #5ee0d0;
+}
+
+.terminal__name {
+  color: #a9c6c2;
+}
+
+.terminal__cmd:hover .terminal__name {
+  color: #eafffb;
+}
+
+.terminal__leader {
+  flex: 1;
+  height: 1px;
+  margin: 0 0.4rem;
+  border-bottom: 1px dotted rgba(125, 138, 160, 0.32);
+}
+
+.terminal__hint {
+  font-size: 0.82em;
+  color: #4a5a6a;
+}
+
+.terminal__cmd:hover .terminal__hint {
+  color: #5ee0d0;
+}
+
+.terminal__caret-line {
+  margin-top: 0.4rem;
+}
+
+.terminal__caret {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.05em;
+  margin-left: 0.15rem;
+  vertical-align: -2px;
+  background: #5ee0d0;
+  animation: intro-caret-blink 1.05s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .terminal {
+    transition-duration: 0.01ms;
+  }
+
+  .terminal--visible .terminal__item {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .terminal__caret {
+    animation: none;
   }
 }
