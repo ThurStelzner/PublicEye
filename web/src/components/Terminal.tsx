@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 
 type TerminalProps = {
@@ -115,10 +115,15 @@ export default function Terminal({ features, visible, onSelect }: TerminalProps)
 
   const nextId = useRef(1);
   const bodyRef = useRef<HTMLDivElement | null>(null);
+  const windowRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const historyRef = useRef<string[]>([]);
   const historyPos = useRef(0);
   const typeTimer = useRef<number | null>(null);
+
+  // Altura travada na primeira carga (tamanho do menu) para o terminal não
+  // encolher/crescer quando um comando estiver carregando.
+  const [lockedHeight, setLockedHeight] = useState<number | null>(null);
 
   const stopTyping = useCallback(() => {
     if (typeTimer.current !== null) {
@@ -137,6 +142,14 @@ export default function Terminal({ features, visible, onSelect }: TerminalProps)
   useEffect(() => {
     if (visible) inputRef.current?.focus();
   }, [visible]);
+
+  // Trava a altura no tamanho natural da primeira carga (o menu) — uma única
+  // vez, para nunca mais mudar depois.
+  useLayoutEffect(() => {
+    if (!visible || consoleMode || lockedHeight !== null) return;
+    const el = windowRef.current;
+    if (el && el.offsetHeight > 0) setLockedHeight(el.offsetHeight);
+  }, [visible, consoleMode, lockedHeight]);
 
   useEffect(() => {
     const body = bodyRef.current;
@@ -296,7 +309,17 @@ export default function Terminal({ features, visible, onSelect }: TerminalProps)
       aria-hidden={!visible}
       inert={!visible}
     >
-      <div className="terminal__window" role="dialog" aria-label="Terminal do PublicEye">
+      <div
+        className="terminal__window"
+        ref={windowRef}
+        style={
+          lockedHeight
+            ? { height: lockedHeight, maxHeight: lockedHeight }
+            : undefined
+        }
+        role="dialog"
+        aria-label="Terminal do PublicEye"
+      >
         <header className="terminal__bar">
           <span className="terminal__lights" aria-hidden="true">
             <i />
@@ -359,8 +382,8 @@ export default function Terminal({ features, visible, onSelect }: TerminalProps)
               </ul>
 
               <p className="terminal__hint-line">
-                Digite um comando (ex.: scan example.com) ou use cls para voltar
-                a este menu.
+                Digite --help para todos os comandos ou use cls para voltar a
+                este menu.
               </p>
             </>
           )}
