@@ -21,9 +21,55 @@ from publiceye.core.registry import all_providers, load_builtin
 from publiceye.core.runner import run_scan
 from publiceye.utils.cache import ResponseCache
 
+HELP = """\
+OSINT family friendly: coleta ética e 100% legal a partir de fontes públicas.
+
+[bold]Coleta multi-fonte[/bold]
+[cyan]scan[/cyan]      Orquestra todos os providers aplicáveis a um alvo
+            (domínio, IP, e-mail, CEP, CNPJ, coordenadas ou local).
+            Combina RDAP, WHOIS, DNS/DoH, Certificate Transparency e GeoIP.
+
+[bold]Consultas diretas[/bold]
+[cyan]cep[/cyan]       Endereço completo a partir de um CEP (ViaCEP).
+[cyan]cnpj[/cyan]      Dados públicos de uma empresa por CNPJ (BrasilAPI).
+[cyan]weather[/cyan]   Clima atual por coordenadas ou cidade (Open-Meteo).
+[cyan]coin[/cyan]      Cotação e dados de criptomoeda (CoinGecko).
+[cyan]geocode[/cyan]   Geocodificação direta e reversa (Nominatim / OSM).
+[cyan]fipe[/cyan]      Preço de veículo na Tabela FIPE (marca/modelo/ano).
+[cyan]camara[/cyan]    Mandato de deputado federal (Câmara dos Deputados).
+
+[bold]Utilitários[/bold]
+[cyan]providers[/cyan] Lista todas as fontes (providers) disponíveis.
+[cyan]cache[/cyan]     Gerencia o cache de respostas HTTP (info | clear).
+[cyan]version[/cyan]   Mostra a versão do PublicEye.
+
+[bold]Saída[/bold] use --json para JSON ou -o/--output para salvar em arquivo.
+[bold]Cache[/bold]  controlado por --no-cache, --cache-ttl e --cache-dir.
+"""
+
+EPILOG = """\
+[bold]Exemplos[/bold]
+  publiceye providers                             # lista as fontes
+  publiceye scan example.com                      # coleta multi-fonte
+  publiceye scan example.com -p rdap              # só um provider
+  publiceye scan 8.8.8.8                          # IP (inclui PTR)
+  publiceye cep 01310-100                         # CEP -> endereço
+  publiceye cnpj 11.222.333/0001-81               # empresa por CNPJ
+  publiceye weather "São Paulo"                   # clima por cidade
+  publiceye coin bitcoin                          # cotação de cripto
+  publiceye geocode "Avenida Paulista, São Paulo" # endereço -> coordenadas
+  publiceye geocode -23.55,-46.63 --reverse       # coordenadas -> endereço
+  publiceye fipe Fiat Uno --ano 2019              # preço na Tabela FIPE
+  publiceye camara "Arthur Lira"                  # mandato de deputado
+  publiceye scan example.com --json               # saída JSON
+  publiceye cache info                            # estado do cache
+"""
+
 app = typer.Typer(
     name="publiceye",
-    help="OSINT family friendly: coleta ética a partir de fontes públicas.",
+    help=HELP,
+    epilog=EPILOG,
+    rich_markup_mode="rich",
     no_args_is_help=True,
     add_completion=False,
 )
