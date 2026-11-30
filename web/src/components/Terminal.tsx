@@ -118,6 +118,17 @@ export default function Terminal({ features, visible, onSelect }: TerminalProps)
   const inputRef = useRef<HTMLInputElement | null>(null);
   const historyRef = useRef<string[]>([]);
   const historyPos = useRef(0);
+  const typeTimer = useRef<number | null>(null);
+
+  const stopTyping = useCallback(() => {
+    if (typeTimer.current !== null) {
+      window.clearInterval(typeTimer.current);
+      typeTimer.current = null;
+    }
+  }, []);
+
+  // Limpa o timer ao desmontar.
+  useEffect(() => stopTyping, [stopTyping]);
 
   const append = useCallback((kind: LineKind, text: string) => {
     setLines((prev) => [...prev, { id: nextId.current++, kind, text }]);
@@ -172,18 +183,20 @@ export default function Terminal({ features, visible, onSelect }: TerminalProps)
   );
 
   const resetToMenu = useCallback(() => {
+    stopTyping();
     setLines([]);
     setConsoleMode(false);
     setValue("");
     historyPos.current = historyRef.current.length;
     inputRef.current?.focus();
-  }, []);
+  }, [stopTyping]);
 
   const handleSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       if (busy) return;
 
+      stopTyping();
       const raw = value.trim();
       setValue("");
       if (!raw) return;
@@ -224,7 +237,7 @@ export default function Terminal({ features, visible, onSelect }: TerminalProps)
       append("cmd", raw);
       void run(args);
     },
-    [append, busy, resetToMenu, run, value],
+    [append, busy, resetToMenu, run, stopTyping, value],
   );
 
   const handleKeyDown = useCallback(
@@ -260,11 +273,21 @@ export default function Terminal({ features, visible, onSelect }: TerminalProps)
   const pickFeature = useCallback(
     (feature: string) => {
       const command = FEATURE_COMMANDS[feature];
-      if (command) setValue(command);
+      stopTyping();
+      if (command) {
+        // Efeito de digitação: escreve o comando rapidamente, carácter por carácter.
+        setValue("");
+        let index = 0;
+        typeTimer.current = window.setInterval(() => {
+          index += 1;
+          setValue(command.slice(0, index));
+          if (index >= command.length) stopTyping();
+        }, 18);
+      }
       inputRef.current?.focus();
       onSelect?.(feature);
     },
-    [onSelect],
+    [onSelect, stopTyping],
   );
 
   return (
@@ -350,7 +373,10 @@ export default function Terminal({ features, visible, onSelect }: TerminalProps)
             ref={inputRef}
             className="terminal__input"
             value={value}
-            onChange={(event) => setValue(event.target.value)}
+            onChange={(event) => {
+              stopTyping();
+              setValue(event.target.value);
+            }}
             onKeyDown={handleKeyDown}
             placeholder={busy ? "aguarde…" : ""}
             aria-label="Comando do PublicEye"
