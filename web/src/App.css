@@ -149,17 +149,39 @@
 }
 
 .terminal__window {
+  position: relative;
+  isolation: isolate;
   width: min(720px, 100%);
   max-height: 86vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   color: #cfe6e2;
+  user-select: text;
+  -webkit-user-select: text;
   font-family: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular,
     Menlo, Consolas, monospace;
   background: rgba(2, 6, 8, 0.74);
   border-radius: 12px;
   backdrop-filter: blur(6px);
+}
+
+/* Marca d'água: logo fixo atrás do conteúdo rolável. */
+.terminal__window::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: url("/publiceye.png") center 52% / min(96%, 620px) auto no-repeat;
+  opacity: 0.14;
+  pointer-events: none;
+}
+
+.terminal__bar,
+.terminal__body,
+.terminal__prompt-line {
+  position: relative;
+  z-index: 1;
 }
 
 .terminal__bar {
@@ -200,10 +222,91 @@
 }
 
 .terminal__body {
-  padding: 1.1rem 1.2rem 1.3rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 1.1rem 1.2rem 0.9rem;
   overflow-y: auto;
   font-size: clamp(0.8rem, 1.6vw, 0.95rem);
   line-height: 1.55;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(94, 224, 208, 0.3) transparent;
+}
+
+.terminal__body::-webkit-scrollbar {
+  width: 8px;
+}
+
+.terminal__body::-webkit-scrollbar-thumb {
+  background: rgba(94, 224, 208, 0.25);
+  border-radius: 4px;
+}
+
+.terminal__log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.terminal__line--cmd {
+  color: #eafffb;
+}
+
+.terminal__output {
+  margin: 0;
+  font: inherit;
+  font-size: 0.92em;
+  min-width: 0;
+  white-space: pre;
+  overflow-x: auto;
+  color: #d7ece8;
+}
+
+.terminal__output--err {
+  color: #ff9d9d;
+}
+
+.terminal__output--info {
+  color: #9ad7cf;
+}
+
+.terminal__busy {
+  animation: terminal-busy 1.2s ease-in-out infinite;
+}
+
+@keyframes terminal-busy {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.terminal__hint-line {
+  margin: 0.2rem 0 0;
+  font-size: 0.82em;
+  color: #5d6b7d;
+}
+
+.terminal__prompt-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+  padding: 0.55rem 1.2rem 1rem;
+}
+
+.terminal__input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  color: #eafffb;
+  background: transparent;
+  border: 0;
+  outline: none;
+  caret-color: #5ee0d0;
+}
+
+.terminal__input::placeholder {
+  color: #4a5a6a;
 }
 
 .terminal__line {
@@ -226,7 +329,7 @@
 
 .terminal__list {
   list-style: none;
-  margin: 0.6rem 0 0.9rem;
+  margin: 0 0 0.9rem;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -299,20 +402,6 @@
   color: #5ee0d0;
 }
 
-.terminal__caret-line {
-  margin-top: 0.4rem;
-}
-
-.terminal__caret {
-  display: inline-block;
-  width: 0.6em;
-  height: 1.05em;
-  margin-left: 0.15rem;
-  vertical-align: -2px;
-  background: #5ee0d0;
-  animation: intro-caret-blink 1.05s steps(1) infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .terminal {
     transition-duration: 0.01ms;
@@ -324,7 +413,7 @@
     transform: none;
   }
 
-  .terminal__caret {
+  .terminal__busy {
     animation: none;
   }
 }
