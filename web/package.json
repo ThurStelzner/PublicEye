@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "api": "uv run --no-sync python -m publiceye.server",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"
