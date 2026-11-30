@@ -129,18 +129,51 @@ def version() -> None:
     console.print(f"publiceye [bold cyan]{__version__}[/bold cyan]")
 
 
+# Agrupamento de exibição: cada grupo cobre um ou mais tipos de alvo.
+_PROVIDER_GROUPS: list[tuple[str, set[TargetType]]] = [
+    ("Domínios, IPs e rede", {TargetType.DOMAIN, TargetType.IP}),
+    ("Endereço e geolocalização", {TargetType.CEP, TargetType.PLACE}),
+    ("Empresas e dados abertos (BR)", {TargetType.CNPJ}),
+    ("Mercado", {TargetType.CRYPTO}),
+    ("Clima", {TargetType.WEATHER}),
+]
+
+
 @app.command("providers")
 def list_providers() -> None:
-    """Lista as fontes (providers) disponíveis."""
+    """Lista todas as fontes (providers) disponíveis, agrupadas por categoria."""
     _ensure_providers()
-    table = Table(title="Providers")
-    table.add_column("Nome", style="bold cyan")
-    table.add_column("Alvos")
-    table.add_column("Descrição")
-    for cls in sorted(all_providers().values(), key=lambda c: c.name):
-        alvos = ", ".join(t.value for t in cls.target_types) or "qualquer"
-        table.add_row(cls.name, alvos, cls.description)
-    console.print(table)
+    classes = sorted(all_providers().values(), key=lambda c: c.name)
+
+    grouped: dict[str, list] = {title: [] for title, _ in _PROVIDER_GROUPS}
+    grouped.setdefault("Outros", [])
+    for cls in classes:
+        types = set(cls.target_types)
+        for title, covers in _PROVIDER_GROUPS:
+            if types & covers:
+                grouped[title].append(cls)
+                break
+        else:
+            grouped["Outros"].append(cls)
+
+    for title, _ in [*_PROVIDER_GROUPS, ("Outros", set())]:
+        members = grouped.get(title) or []
+        if not members:
+            continue
+        table = Table(title=title)
+        table.add_column("Nome", style="bold cyan")
+        table.add_column("Alvos", style="magenta")
+        table.add_column("Descrição")
+        for cls in members:
+            alvos = ", ".join(t.value for t in cls.target_types) or "qualquer"
+            table.add_row(cls.name, alvos, cls.description)
+        console.print(table)
+
+    console.print(
+        f"[bold]{len(classes)}[/bold] fontes públicas disponíveis. "
+        "Execute [cyan]publiceye scan <alvo>[/cyan] para usar todas as "
+        "aplicáveis, ou [cyan]-p <nome>[/cyan] para uma só."
+    )
 
 
 @app.command()
