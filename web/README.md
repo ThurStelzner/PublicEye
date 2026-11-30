@@ -10,15 +10,39 @@ sobre fundo preto.
 
 ## Como rodar
 
+Requer o projeto Python instalado (veja o README da raiz) e `uv` no PATH.
+
 ```bash
 npm install
-npm run dev      # servidor de desenvolvimento (HMR)
+npm run dev      # sobe a ponte Python + Vite (HMR)
+npm run api      # opcional: rodar a ponte separada em 127.0.0.1:8765
 npm run build    # typecheck (tsc -b) + build de produção em dist/
-npm run preview  # serve o build de produção
+npm run preview  # serve o build de produção (também sobe a ponte)
 npm run lint     # oxlint
 ```
 
 Abra `http://localhost:5173/` (porta padrão do Vite).
+
+O Vite faz proxy de `/api/*` para a ponte local (`vite.config.ts`) e inicia a
+ponte automaticamente se ela ainda não estiver rodando (usa `.venv` do
+projeto, ou `PUBLICEEYE_PYTHON` para escolher o interpretador). Se a porta
+8765 já estiver ocupada pela ponte, ela é reaproveitada.
+
+## Terminal
+
+Depois de clicar na tela, o prompt `publiceye@osint:~$` é um terminal real:
+
+- digite qualquer comando da CLI sem o prefixo `publiceye`: `scan example.com`,
+  `cep 01310-100`, `coin bitcoin`, `fipe Fiat Uno --ano 2019`, `cache info`...
+- `help` lista todos os comandos; `↑`/`↓` navegam no histórico.
+- `cls` (ou `clear`, ou `Ctrl+L`) limpa a tela e volta ao menu de botões.
+- clicar num botão do menu preenche o comando de exemplo no prompt.
+- `--json` funciona; `-o/--output` é bloqueado na ponte (o navegador não tem
+  acesso ao arquivo) — salve relatórios usando a CLI no sistema.
+
+A ponte (`src/publiceye/server.py`, na raiz do projeto) usa só a stdlib:
+escuta apenas em `127.0.0.1`, aceita origens locais, valida os argumentos e
+executa `python -m publiceye <args>` sem shell.
 
 ## Tela inicial (partículas)
 
